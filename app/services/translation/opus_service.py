@@ -159,24 +159,37 @@ class OpusTranslationService:
         """
         Translates a list of subtitle segments from English to Arabic.
         Preserves segment object identity, timestamps, and order.
+
+        The translated text is built on detached copies and spliced back into ``segments``
+        only after the entire batch succeeds. A failed or cancelled batch therefore leaves
+        the input list fully untranslated for a fallback engine to retry safely.
         """
         total = len(segments)
         logger.info("Starting OPUS-MT translation for %d segments", total)
         cls.load_model(log)
 
-        for i, seg in enumerate(segments):
+        # Translate into detached copies so the caller's segments stay untouched until the
+        # whole batch succeeds. If any segment raises (including InterruptedError), nothing is
+        # written back and a fallback engine receives the original English text, not a
+        # half-translated Arabic list.
+        source_texts = [seg.get("text", "") for seg in segments]
+        translated = [dict(seg) for seg in segments]
+
+        for i, seg in enumerate(translated):
             if cancel_check and cancel_check():
                 logger.info("Translation cancelled by user at segment %d/%d", i + 1, total)
                 raise InterruptedError("Translation was cancelled.")
 
-            orig_text = seg.get("text", "")
-            prev_en = segments[i - 1].get("text", "") if i > 0 else None
-            next_en = segments[i + 1].get("text", "") if i + 1 < total else None
-            seg["text"] = cls.translate_single(orig_text, prev_en=prev_en, next_en=next_en)
+            prev_en = source_texts[i - 1] if i > 0 else None
+            next_en = source_texts[i + 1] if i + 1 < total else None
+            seg["text"] = cls.translate_single(source_texts[i], prev_en=prev_en, next_en=next_en)
 
             line_num = i + 1
             if line_num % 25 == 0 or line_num == total:
                 log(f"  translation {line_num}/{total} lines")
+
+        # Commit atomically: only a fully translated batch replaces the caller's text.
+        segments[:] = translated
 
         logger.info("OPUS-MT translation successfully completed for %d segments.", total)
         return segments
