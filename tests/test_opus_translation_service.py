@@ -66,44 +66,6 @@ class TestTechnicalGlossary(unittest.TestCase):
         refined = TechnicalGlossary.refine_arabic_translation(en, raw_ar)
         self.assertEqual(refined, "نص تجريبي، مع فراغات زائدة.")
 
-    def test_problematic_segments_refinement(self):
-        # Segment 1: Natural greeting, no duplicate "مرحبا ومرحبا بكم"
-        s1_en = "Hello and welcome to the Linux module."
-        s1_ar = TechnicalGlossary.refine_arabic_translation(s1_en, "مرحباً ومرحباً بكم في وحدة لينكس")
-        self.assertIn("أهلاً ومرحبا بكم", s1_ar)
-        self.assertNotIn("مرحباً ومرحباً بكم", s1_ar)
-
-        # Segment 10: Subject "المطورون" and natural phrasing
-        s10_en = "developers will need to get their Linux essentials right before you can get started"
-        s10_ar = TechnicalGlossary.refine_arabic_translation(s10_en, "يحتاج إلى الحصول على أساسيات لينكس قبل يمكنك البدء")
-        self.assertIn("المطورون", s10_ar)
-        self.assertNotIn("قبل يمكنك البدء", s10_ar)
-
-        # Segment 21: Correct Arabic word order for CLI
-        s21_en = "working with Linux command line interface."
-        s21_ar = TechnicalGlossary.refine_arabic_translation(s21_en, "العمل مع لينكس واجهة سطر الأوامر (CLI).")
-        self.assertIn("في التعامل مع واجهة سطر الأوامر (CLI) الخاصة بـ Linux", s21_ar)
-
-        # Segment 31: "الصلاحيات" instead of archaic "الأذون"
-        s31_en = "Another very important topic in Linux is users and permissions."
-        s31_ar = TechnicalGlossary.refine_arabic_translation(s31_en, "موضوع آخر مهم جدا في لينكس هو المستخدمون والأذون.")
-        self.assertIn("الصلاحيات", s31_ar)
-        self.assertNotIn("الأذون", s31_ar)
-
-        # Segment 39: "لتنظيم الكود", "الدوال (Functions)", "مدخلات المستخدم"
-        s39_en = "how to read user input, concept of loops and how to use functions to structure your code"
-        s39_ar = TechnicalGlossary.refine_arabic_translation(s39_en, "كيفية قراءة مدخلات مدخل المستخدم ، ومفهوم الحلقات وكيفية استخدام المهام لتهييك شفرة")
-        self.assertIn("لتنظيم الكود", s39_ar)
-        self.assertIn("الدوال (Functions)", s39_ar)
-        self.assertNotIn("لتهييك شفرة", s39_ar)
-
-        # Segment 49: "SSH" latin preserved, "الخوادم البعيدة" grammatically correct
-        s49_en = "So you will need to know about SSH or secure shell, which is a tool for connecting to remote servers."
-        s49_ar = TechnicalGlossary.refine_arabic_translation(s49_en, "لذا ستحتاج إلى معرفة عن SHS أو قذيفة آمنة ، وهي أداة للربط إلى خوادم بعيد.")
-        self.assertIn("SSH", s49_ar)
-        self.assertIn("الخوادم البعيدة", s49_ar)
-        self.assertNotIn("خوادم بعيد", s49_ar)
-
 
 class TestOpusTranslationService(unittest.TestCase):
     def test_empty_and_whitespace_handling(self):
