@@ -146,3 +146,28 @@ class ArgosService:
                 log("Primary neural translation failed; falling back to Argos...")
 
         return translate_local(segments, source, target, log=log, cancel_check=cancel_check)
+
+
+def translate(
+    segments: List[Dict[str, Any]],
+    src_lang: str = "en",
+    target_lang: str = "ar",
+    log: Callable[[str], None] = print,
+    cancel_check: Optional[Callable[[], bool]] = None,
+    engine: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Functional translation router used by the UI.
+
+    English-to-Arabic is served by the primary OPUS-MT engine (with the technical
+    glossary); every other language pair, and any OPUS fallback, goes through Argos
+    Translate. Accepts ``src_lang``/``target_lang`` for the UI's calling convention.
+    """
+    return ArgosService.translate(
+        segments,
+        source=src_lang,
+        target=target_lang,
+        log=log,
+        cancel_check=cancel_check,
+        engine=engine,
+    )

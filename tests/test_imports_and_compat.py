@@ -34,6 +34,15 @@ class TestImportsAndCompatibility(unittest.TestCase):
         self.assertTrue(hasattr(argos_service, "install_pack"))
         self.assertTrue(hasattr(argos_service, "translate_local"))
 
+    def test_translation_package_exports_functional_translate(self):
+        """The UI imports `translate` from the package and calls it with src_lang/target_lang."""
+        from app.services.translation import translate
+
+        self.assertTrue(callable(translate))
+        sig = inspect.signature(translate)
+        for param in ("segments", "src_lang", "target_lang", "cancel_check"):
+            self.assertIn(param, sig.parameters)
+
     def test_import_ui_and_main(self):
         import app.main as main_mod
         import app.ui.main_window as ui_mod
