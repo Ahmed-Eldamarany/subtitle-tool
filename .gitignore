@@ -1,0 +1,47 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Secrets and environment files
+.env
+.env.*
+
+# Node.js
+node_modules/
+
+# Application and diagnostic logs
+*.log
+app.log
+
+# Media files
+*.mp4
+*.mkv
+*.wav
+
+# Generated output
+output/
+
+# Packaging and builds
+build/
+dist/
+*.egg-info/
+
+# Testing and coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Operating system artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+
+# User test artifacts
+*.bak
