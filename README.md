@@ -18,6 +18,7 @@ An offline-first desktop application for Windows that automatically transcribes 
 
 ```
 subtitle-tool/
+├── .github/workflows/ci.yml        # CI: installs pinned deps and runs the suite
 ├── app/
 │   ├── main.py                     # Primary entry point (CLI and GUI dispatcher)
 │   ├── core/
@@ -49,6 +50,7 @@ subtitle-tool/
 │   ├── test_translation_service.py
 │   └── test_ui.py
 ├── subtitle_tool.py                # Backward-compatible legacy facade
+├── LICENSE                         # MIT license
 ├── requirements.txt                # Pinned dependencies
 ├── setup.bat                       # One-time virtual environment installer
 ├── run.bat                         # Desktop application launcher
@@ -102,3 +104,22 @@ All 96 automated tests run locally. Most use isolated mocks and need no model do
 ## Diagnostic Logs
 
 All runtime events, warnings, and errors are saved with timestamps and component context to `app.log` in the project root.
+
+---
+
+## Continuous Integration
+
+Every push and pull request to `main` runs the full test suite on Windows with the
+pinned Python 3.10 dependency set (`.github/workflows/ci.yml`):
+```bash
+python -m unittest discover -s tests -v
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+The bundled English → Arabic OPUS-MT model is distributed under
+CC-BY-4.0 by its original authors; see the model repository for attribution.
