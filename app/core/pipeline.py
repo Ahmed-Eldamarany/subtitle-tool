@@ -62,7 +62,14 @@ class SubtitlePipeline:
         Executes transcription, optional original SRT saving, translation, and translated SRT saving.
 
         Returns:
-            The path of the created translated subtitle file, or None if no speech / no translation needed.
+            The path of the created translated subtitle file, or None if cancelled / no speech /
+            no translation needed.
+
+        Cancellation:
+            The transcription and translation services signal a user cancel by raising
+            InterruptedError. It is caught here and converted into a normal cancelled result
+            (cancellation state kept set, "Process cancelled." reported, None returned) so the
+            UI shows a cancellation instead of an error dialog.
         """
         if self.is_cancelled():
             logger.info("Pipeline cancelled before execution started.")
@@ -83,6 +90,28 @@ class SubtitlePipeline:
             logger.error(error_msg)
             raise FileNotFoundError(error_msg)
 
+        try:
+            return self._execute(
+                video_path, target, model_size, save_original, log, source_lang
+            )
+        except InterruptedError:
+            # A service signalled cancellation. Make the cancelled state explicit and return a
+            # cancelled result instead of letting InterruptedError reach the UI as an error.
+            self._cancel_event.set()
+            logger.info("Pipeline cancelled: worker interrupted by cancellation request.")
+            log("Process cancelled.")
+            return None
+
+    def _execute(
+        self,
+        video_path: str,
+        target: str,
+        model_size: str,
+        save_original: bool,
+        log: Callable[[str], None],
+        source_lang: Optional[str],
+    ) -> Optional[str]:
+        """Runs the transcription/translation stages; raises InterruptedError when cancelled."""
         # 1. Transcribe
         segments, source = self.whisper_service.transcribe(
             video_path,

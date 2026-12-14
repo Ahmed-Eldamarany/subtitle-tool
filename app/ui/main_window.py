@@ -744,7 +744,7 @@ class MainWindow:
     def _on_worker_completed(self, out: Optional[str]) -> None:
         """Handles completion feedback on the main Tkinter thread."""
         if self.pipeline.is_cancelled():
-            self.status_var.set("Cancelled.")
+            self.status_var.set("Process cancelled.")
             self.progress_bar["value"] = 0
             self._update_status_badge("CANCELLED", "#fff3cd", "#856404")
             messagebox.showinfo("Cancelled", "Subtitle creation was cancelled by the user.")
