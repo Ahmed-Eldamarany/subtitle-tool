@@ -9,7 +9,7 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from app.core.config import (
     APP_NAME,
@@ -608,7 +608,7 @@ class MainWindow:
 
     def _on_open_editor(self) -> None:
         """Opens the SubtitleEditorWindow for review and in-place correction."""
-        from app.services.subtitles.srt_service import read_srt
+        from app.services.subtitles.srt_service import read_srt, write_srt
         from app.ui.components.subtitle_editor import SubtitleEditorWindow
 
         tracks: Dict[str, Dict[str, Any]] = {}
@@ -654,7 +654,44 @@ class MainWindow:
             else:
                 return
 
-        editor_win = SubtitleEditorWindow(parent=self.root, tracks=tracks)
+        def _save_track_to_disk(track_name: str, segments: List[Dict[str, Any]]) -> None:
+            """Persists committed editor changes for a track back to its SRT file."""
+            file_path = tracks.get(track_name, {}).get("file_path")
+            if not file_path:
+                logger.warning("Editor save skipped: no file path for track '%s'", track_name)
+                messagebox.showwarning(
+                    "Save Failed",
+                    f"No file path is associated with track '{track_name}'.",
+                    parent=self.root,
+                )
+                return
+
+            try:
+                write_srt(segments, file_path)
+            except Exception as e:
+                logger.exception(
+                    "Could not save subtitle track '%s' to %s", track_name, file_path
+                )
+                messagebox.showerror(
+                    "Save Failed",
+                    f"Could not write subtitle file:\n{file_path}\n\n{e}",
+                    parent=self.root,
+                )
+                return
+
+            logger.info(
+                "Saved subtitle track '%s' (%d segments) to %s",
+                track_name,
+                len(segments),
+                file_path,
+            )
+            self.append_log(f"Saved editor changes: {file_path}")
+
+        editor_win = SubtitleEditorWindow(
+            parent=self.root,
+            tracks=tracks,
+            on_save_callback=_save_track_to_disk,
+        )
         editor_win.focus_set()
 
     def _on_closing(self) -> None:

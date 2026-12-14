@@ -240,6 +240,47 @@ class TestMainWindowUI(unittest.TestCase):
                     self.assertIn("Translated (ar)", tracks)
                     self.assertIn("Original (en)", tracks)
 
+    def test_ui_editor_save_callback_persists_to_disk(self):
+        """Verify the editor receives a save callback that writes committed edits to disk."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            srt_path = os.path.join(tmp_dir, "captions.ar.srt")
+            with open(srt_path, "w", encoding="utf-8") as handle:
+                handle.write("1\n00:00:00,000 --> 00:00:02,000\nمرحبا\n")
+
+            self.app._saved_translated_path = srt_path
+            self.app._saved_original_path = None
+            self.app._target_lang_code = "ar"
+
+            captured = {}
+
+            class FakeEditorWindow:
+                def __init__(self, parent=None, tracks=None, on_save_callback=None, **kwargs):
+                    captured["tracks"] = tracks
+                    captured["on_save_callback"] = on_save_callback
+
+                def focus_set(self):
+                    pass
+
+            with patch(
+                "app.ui.components.subtitle_editor.SubtitleEditorWindow",
+                FakeEditorWindow,
+            ):
+                self.app._on_open_editor()
+
+            save_callback = captured.get("on_save_callback")
+            self.assertIsNotNone(save_callback, "editor was opened without an on_save_callback")
+
+            track_name = next(iter(captured["tracks"]))
+            save_callback(track_name, [{"start": 0.0, "end": 2.0, "text": "نص معدّل"}])
+
+            with open(srt_path, "r", encoding="utf-8") as handle:
+                saved = handle.read()
+
+        self.assertIn("نص معدّل", saved)
+        self.assertNotIn("مرحبا", saved)
+
 
 class TestUIEntryPoints(unittest.TestCase):
     def test_launch_gui_signature_and_instantiation(self):
