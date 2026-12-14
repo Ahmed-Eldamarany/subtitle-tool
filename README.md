@@ -8,7 +8,7 @@ An offline-first desktop application for Windows that automatically transcribes 
 
 - **Offline-First & Private:** All transcription and translation runs entirely on your local machine. No media or transcripts ever leave your computer.
 - **Accurate Speech Recognition:** Powered by Faster-Whisper (CPU int8 inference with voice activity detection).
-- **Offline Machine Translation:** Powered by Argos Translate, translating directly or pivoting via English to Arabic, Spanish, French, German, and more.
+- **Offline Machine Translation:** English → Arabic is served by a distilled **OPUS-MT** model (CTranslate2, INT8 CPU inference) refined by a technical glossary. Every other language pair — and any OPUS fallback — uses **Argos Translate**, translating directly or pivoting through English.
 - **Dual Subtitle Output:** Automatically saves original-language subtitles alongside translated subtitles for easy reference in VLC.
 - **Modern Clean Architecture:** Clean separation of UI, transcription, translation, and subtitle formatting services.
 
@@ -23,27 +23,32 @@ subtitle-tool/
 │   ├── core/
 │   │   ├── config.py               # Centralized configuration and defaults
 │   │   ├── logger.py               # Rotating file logging (app.log)
-│   │   └── pipeline.py             # Pipeline orchestrator with cancellation support
+│   │   └── pipeline.py             # Orchestrator with cancellation support
 │   ├── services/
 │   │   ├── transcription/
 │   │   │   └── whisper_service.py  # Faster-Whisper ASR service with model caching
 │   │   ├── translation/
-│   │   │   └── argos_service.py    # Argos Translate service (direct & pivot routing)
+│   │   │   ├── argos_service.py    # Argos routing (direct & pivot) + functional router
+│   │   │   ├── opus_service.py     # Primary OPUS-MT English → Arabic engine
+│   │   │   └── glossary.py         # Technical glossary / Arabic refinement rules
 │   │   └── subtitles/
 │   │       └── srt_service.py      # Timestamp math, unique paths, and SRT writing
 │   ├── ui/
 │   │   ├── main_window.py          # Tkinter desktop UI
-│   │   └── components/             # Reusable UI components
+│   │   └── components/
+│   │       └── subtitle_editor.py  # Review/edit window that saves edits to disk
 │   └── utils/                      # Helper utilities
 ├── tests/                          # Automated unit and integration test suite
+│   ├── test_glossary.py
+│   ├── test_imports_and_compat.py
+│   ├── test_opus_translation_service.py
+│   ├── test_pipeline.py
 │   ├── test_srt_service.py
+│   ├── test_subtitle_editor.py
 │   ├── test_transcription_service.py
 │   ├── test_translation_service.py
-│   ├── test_pipeline.py
-│   └── test_imports_and_compat.py
+│   └── test_ui.py
 ├── subtitle_tool.py                # Backward-compatible legacy facade
-├── AUDIT_REPORT.md                 # Complete architectural audit
-├── PHASE_1_REPORT.md               # Phase 1 refactoring verification report
 ├── requirements.txt                # Pinned dependencies
 ├── setup.bat                       # One-time virtual environment installer
 ├── run.bat                         # Desktop application launcher
@@ -90,7 +95,7 @@ Run the test suite using Python's standard `unittest` framework:
 python -m unittest discover -s tests -v
 ```
 
-All 27 automated tests run locally using isolated mocks and do not require downloading multi-gigabyte models.
+All 96 automated tests run locally. Most use isolated mocks and need no model downloads; the OPUS-MT engine tests fetch the ~85 MB INT8 model once and reuse the local cache.
 
 ---
 
