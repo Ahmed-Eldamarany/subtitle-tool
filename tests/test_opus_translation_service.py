@@ -119,8 +119,9 @@ class TestOpusTranslationService(unittest.TestCase):
         with self.assertRaises(InterruptedError):
             OpusTranslationService.translate(segments, cancel_check=should_cancel)
 
-        # First line translated, second or third stopped
-        self.assertNotEqual(segments[0]["text"], "First line.")
+        # Atomic batch: cancellation must leave every segment untouched.
+        self.assertEqual(segments[0]["text"], "First line.")
+        self.assertEqual(segments[1]["text"], "Second line.")
         self.assertEqual(segments[2]["text"], "Third line.")
 
 

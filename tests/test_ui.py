@@ -129,7 +129,7 @@ class TestMainWindowUI(unittest.TestCase):
             mock_info.assert_called_once()
             args = mock_info.call_args[0]
             self.assertEqual(args[0], "Cancelled")
-            self.assertIn("Cancelled", self.app.status_var.get())
+            self.assertEqual("Process cancelled.", self.app.status_var.get())
             self.assertEqual(self.app.progress_bar["value"], 0)
 
     def test_ui_no_speech_detected_flow(self):
